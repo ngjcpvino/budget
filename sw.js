@@ -8,7 +8,7 @@
    Ne touche jamais à la feuille (les appels POST vers Apps Script).
    ===================================================================== */
 
-const VERSION = '384cf1f6c842';
+const VERSION = '06fe31e90b90';
 const EMPREINTES = {
   './': '18429cdbf7e0d512',
   'index.html': '18429cdbf7e0d512',
@@ -24,7 +24,7 @@ const EMPREINTES = {
   'js/memoire.js': 'a8dbde51882722b9',
   'js/serveur.js': '747dadfbe21f8a91',
   'js/pages-accueil.js': 'eab1e2828eee21a5',
-  'js/pages-depenses.js': 'd3688ce417ee0a15',
+  'js/pages-depenses.js': 'df0c116118941335',
   'js/pages-placements.js': '795b89223fbf83c1',
   'js/pages-comptes.js': 'a35f696cc038b9b9',
   'js/pages-tiers-plus.js': '89a47ac66056e2e2',

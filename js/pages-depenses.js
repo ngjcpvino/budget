@@ -25,14 +25,13 @@ function rangee(ligne, montant, notes = {}) {
     + `<b class="${couleur}">${argent(montant)}</b></div>`;
 }
 
-/* La petite ligne grise : qui paie et avec quoi (une dépense), qui paie qui (un paiement), ou le placement */
+/* La petite ligne grise : le compte (une dépense; la couleur du montant dit qui paie), qui paie qui (un paiement), ou le placement.
+   Les parts : « Juste pour (la personne ou le tiers) : (le montant) », comme dans le formulaire (l'utilisateur, 2026-11-29; sans « payé … ») */
 function detailsLigne(e) {
   if (e.type === 'f') return 'Placement ' + securiser(e.env);
   if (e.type === 'p') return 'Placement ' + securiser(e.env) + ' → ' + (e.to ? securiser(nomCompte(e.to)) : 'Autre');
   if (e.type === 't' || e.type === 'r') return securiser(e.by || proprietaireCompte(e.mode)) + ' → ' + securiser(e.type === 'r' ? e.nzf : nomCompte(e.to));
-  const parts = partsDe(e);
-  const texteParts = parts.length ? ' · payé ' + argent(e.amt) + parts.map(([qui, z]) => ' · ' + (estPersonne(qui) ? 'perso ' + argent(z) + ' (' + securiser(qui) + ')' : argent(z) + ' pour ' + securiser(qui))).join('') : '';
-  return securiser(e.by) + ' · ' + securiser(nomCompte(e.mode)) + (e.env ? ' · ' + securiser(e.env) : '') + texteParts;
+  return [nomCompte(e.mode), e.env, ...partsDe(e).map(([qui, z]) => 'Juste pour ' + qui + ' : ' + argent(z))].filter(Boolean).map(securiser).join(' · ');
 }
 
 /* Même règle que l'Accueil : en communes ou en perso, une ligne montre seulement cette part; « Tout » montre toutes les lignes */
