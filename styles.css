@@ -75,7 +75,7 @@ label select,label input,label button{color:var(--couleur-texte);font-size:var(-
 label select,label input{display:block;margin-top:4px}
 
 /* La page est une colonne centrée : bien remplie sur iPad, étroite sur ordinateur */
-header,main,#navigation,#feuille{max-width:var(--largeur-page);margin-inline:auto}
+header,main,#navigation,#feuille,#feuille-calcul{max-width:var(--largeur-page);margin-inline:auto}
 header{position:sticky;top:0;z-index:5;background:var(--couleur-fond);border-bottom:1px solid var(--couleur-ligne);padding:calc(var(--haut-ecran) + 10px) 16px 10px}
 /* Le menu des années prend la largeur de sa plus longue option : on le borne pour garder le titre sur une ligne */
 header select{width:auto;max-width:45%;background-color:var(--couleur-fond)}
@@ -137,8 +137,8 @@ button.bouton-principal,.choix .actif,.choix-icones .actif{background:var(--coul
 .cartes+.texte-discret{margin:6px 0 var(--espace)}
 /* La part d'un tiers sur la MC : une carte blanche au contour orange */
 .tiers-mc{border-color:var(--couleur-principale)}
-/* Les parts « Juste pour » : la personne, le montant, la calculatrice, puis le + (un carré) sur la dernière rangée */
-.part{display:grid;grid-template-columns:1fr 1fr var(--hauteur-champ) var(--hauteur-champ);gap:10px;margin-top:4px}
+/* Les parts « Juste pour » : la personne, le montant, puis le + (un carré) sur la dernière rangée */
+.part{display:grid;grid-template-columns:1fr 1fr var(--hauteur-champ);gap:10px;margin-top:4px}
 .part select,.part input{margin-top:0}
 
 /* =====================================================================
@@ -262,7 +262,9 @@ b.negatif{color:var(--couleur-danger)}
 
 #modale{position:fixed;inset:0;background:var(--couleur-voile);display:none;z-index:9}
 #modale.actif{display:block}
-#feuille{background:var(--couleur-fond);height:100%;overflow:auto;padding:calc(var(--haut-ecran) + 16px) 16px 40px}
+#feuille,#feuille-calcul{background:var(--couleur-fond);height:100%;overflow:auto;padding:calc(var(--haut-ecran) + 16px) 16px 40px}
+/* La calculatrice d'une case de montant : par-dessus le formulaire, qui reste tel quel dessous */
+#feuille-calcul{position:absolute;inset:0}
 
 /* L'écran du code : par-dessus tout dès le premier instant (rien du budget ne paraît derrière); les messages passent devant */
 #verrou{position:fixed;inset:0;z-index:15;background:var(--couleur-fond);overflow:auto;padding:calc(var(--haut-ecran) + 40px) 16px 40px}
@@ -288,13 +290,13 @@ b.negatif{color:var(--couleur-danger)}
 /* =====================================================================
    6. LA CALCULATRICE
    ===================================================================== */
-/* Son bouton (dans l'en-tête et à côté d'une part « Juste pour ») : l'icône orange; orange plein quand elle est ouverte */
+/* Son bouton dans l'en-tête : l'icône orange; orange plein quand elle est ouverte */
 .bouton-calcul{color:var(--couleur-principale)}
 .bouton-calcul.bouton-principal{color:var(--couleur-sur-couleur)}
 .bouton-calcul svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none}
 .bouton-calcul .plein{fill:currentColor;stroke:none}
 
-/* La fenêtre d'une part « Juste pour » : la liste des montants tapés à gauche, le pavé à droite (l'une sous l'autre sur iPhone) */
+/* La fenêtre d'une case de montant : la liste des montants tapés à gauche, le pavé à droite (l'une sous l'autre sur iPhone) */
 .contexte{margin:-8px 0 var(--espace)}
 .calcul{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
 .ruban{border:1px solid var(--couleur-ligne);background:var(--couleur-champ);padding:8px 16px}

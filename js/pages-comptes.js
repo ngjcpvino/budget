@@ -78,10 +78,10 @@ function pageCompte(i, source, pre) {
   sourceCompte = source || '';
   const [N, J] = donnees.p, o = { ...(i == null ? { n: '', o: N, k: 'a', s: 0 } : donnees.modes[i]), ...(pre || {}) };
   rouvrir = x => pageCompte(i, sourceCompte, x);
-  lireEtat = () => ({ n: trouver('#f_nm').value, k: lireChamp('f_k'), o: lireChamp('f_o'), s: trouver('#f_solde') ? trouver('#f_solde').value : o.s });
+  lireEtat = () => ({ n: trouver('#f_nm').value, k: lireChamp('f_k'), o: lireChamp('f_o'), s: trouver('#f_solde') ? lireMontant(trouver('#f_solde').value) : o.s });
   ouvrirFenetre(`<h2>${i == null ? 'Nouveau compte' : 'Modifier le compte'}</h2><label>Nom<input id=f_nm value="${securiser(o.n)}" autocomplete=off></label>`
     + `<label>Type${choixBoutons('f_k', [['a', 'Actif (débit, comptant)'], ['p', 'Passif (carte de crédit)']], o.k || 'a', 1)}</label><label>Propriétaire${choixBoutons('f_o', [N, J], o.o || N)}</label>`
-    + (o.k === 'p' ? `<label>Solde de départ (ce qui restait à payer)<input id=f_solde type=text inputmode=decimal autocomplete=off value="${o.s || ''}"></label>` : '')
+    + (o.k === 'p' ? `<label>Solde de départ (ce qui restait à payer)${champMontant('f_solde', o.s || '')}</label>` : '')
     + `<div class="boutons espace-haut">${i == null ? '' : `<button class=bouton-danger onclick="supprimerCompte(${i})">Supprimer</button>`}<button onclick="retourCompte()">Annuler</button><button class=bouton-principal onclick="enregistrerCompte(${i == null ? 'null' : i})">Enregistrer</button></div>`);
 }
 function enregistrerCompte(i) {

@@ -88,7 +88,7 @@ const grilleIcones = choisi => {
 function pageEnveloppe(i) {
   const o = i == null ? { n: '', s: 0 } : donnees.env[i];
   ouvrirFenetre(`<h2>${i == null ? 'Nouveau placement' : 'Modifier le placement'}</h2><label>Nom<input id=f_nm value="${securiser(o.n)}" autocomplete=off></label>`
-    + `<label>Solde de départ (argent déjà dans le compte)<input id=f_solde type=text inputmode=decimal autocomplete=off value="${o.s || ''}"></label>${grilleIcones(iconeEnveloppe(o))}`
+    + `<label>Solde de départ (argent déjà dans le compte)${champMontant('f_solde', o.s || '')}</label>${grilleIcones(iconeEnveloppe(o))}`
     + `<div class="boutons espace-haut">${i == null ? '' : `<button class=bouton-danger onclick="supprimerEnveloppe(${i})">Supprimer</button>`}<button onclick="listeModifiable('env')">Annuler</button><button class=bouton-principal onclick="enregistrerEnveloppe(${i == null ? 'null' : i})">Enregistrer</button></div>`);
 }
 function enregistrerEnveloppe(i) {

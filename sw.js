@@ -8,11 +8,11 @@
    Ne touche jamais à la feuille (les appels POST vers Apps Script).
    ===================================================================== */
 
-const VERSION = 'bccc5d81a633';
+const VERSION = 'd7e2f8b057ab';
 const EMPREINTES = {
-  './': 'fe325fd2f7020f71',
-  'index.html': 'fe325fd2f7020f71',
-  'styles.css': '25a54ab274d30c63',
+  './': '5ec3382e180c93dd',
+  'index.html': '5ec3382e180c93dd',
+  'styles.css': 'cb07e45d6ec32c6a',
   'manifest.webmanifest': 'e55f769e98754cb5',
   'icone-trait-152.png': 'c144399751ee225e',
   'icone-trait-167.png': 'a3c8961aee4e56d5',
@@ -26,11 +26,11 @@ const EMPREINTES = {
   'js/pages-accueil.js': '172154597c3a26ab',
   'js/pages-depenses.js': '21681b51f914fa70',
   'js/pages-placements.js': '795b89223fbf83c1',
-  'js/pages-comptes.js': 'a35f696cc038b9b9',
+  'js/pages-comptes.js': 'c05484464e378c29',
   'js/pages-tiers-plus.js': 'ab6781afc8847308',
-  'js/formulaires.js': '3264f801b7ac5c41',
-  'js/calculatrice.js': '58d924f81d8e7039',
-  'js/modifier.js': '01656a153e856443',
+  'js/formulaires.js': '9b79570a93af1ba1',
+  'js/calculatrice.js': '1ec575d3e86ab951',
+  'js/modifier.js': 'ef20ff870424f0fb',
   'js/recurrentes.js': '62c97cd9219a2eba',
   'js/releve.js': '33494e475af8af99',
   'js/code.js': '7225e6d53b92312b',

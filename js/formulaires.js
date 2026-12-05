@@ -4,12 +4,13 @@
    ===================================================================== */
 
 /* Fermer vide la fenêtre : un 2e toucher sur Enregistrer ne trouve plus de formulaire, donc ne double jamais une ligne
-   (et on quitte la ligne du relevé) */
+   (et on quitte la ligne du relevé; la calculatrice se ferme avec elle) */
 function ouvrirFenetre(html) {
   trouver('#feuille').innerHTML = html;
   trouver('#modale').classList.add('actif');
 }
 function fermerFenetre() {
+  cacherCalc();
   trouver('#modale').classList.remove('actif');
   trouver('#feuille').innerHTML = '';
   ligneReleve = -1;
@@ -42,10 +43,13 @@ function choisirBouton(bouton) {
 }
 const rafraichirFormulaire = () => rouvrir(lireEtat());
 
-/* Un champ de montant au format d'ici (« 83,40 $ »); auto : le montant y a été mis tout seul (data-auto le garde, pour savoir s'il a été changé à la main) */
-const champMontant = (id, v, classe, auto) => {
+/* Un champ de montant au format d'ici (« 1 234,56 $ »); auto : le montant y a été mis tout seul (data-auto le garde, pour savoir s'il a été changé à la main).
+   Il s'écrit avec la calculatrice (calculatrice.js) : le toucher l'ouvre, et le clavier de l'iPad ne paraît pas (readonly). calc : les montants
+   qu'elle a additionnés (data-calc), pour les retrouver en la rouvrant */
+const champMontant = (id, v, classe, auto, calc) => {
   const texte = v === '' || v == null || isNaN(+v) ? '' : argent(v);
-  return `<input id=${id}${classe ? ' class=' + classe : ''} type=text inputmode=decimal autocomplete=off placeholder="0,00 $" value="${texte}"${auto && texte ? ` data-auto="${texte}"` : ''} onblur="formaterMontant(this)" oninput="majPartCommune();majPhrasePaiement()">`;
+  return `<input id=${id}${classe ? ' class=' + classe : ''} type=text inputmode=decimal readonly autocomplete=off placeholder="0,00 $" value="${texte}"${auto && texte ? ` data-auto="${texte}"` : ''}`
+    + `${calc ? ` data-calc="${calc.join(' ')}"` : ''} onblur="formaterMontant(this)" oninput="majPartCommune();majPhrasePaiement()">`;
 };
 /* Un montant pas clair : il reste dans sa case, un message le dit, et rien ne s'enregistre (montantsClairs) */
 const messageMontant = champ => afficherMessage('Je ne comprends pas ce montant : ' + champ.value.trim());
@@ -79,9 +83,9 @@ function completerParts(montant) {
 /* Ce que le formulaire d'une dépense (ou d'une récurrente) contient */
 /* Une part : [le nom, le montant, mise toute seule (pas changée à la main), et les montants additionnés par sa calculatrice s'il y en a] */
 const lireParts = () => [0, 1, 2].filter(i => trouver('#f_q' + i)).map(i => {
-  const champ = trouver('#f_z' + i), v = lireMontant(champ.value), calcul = trouver('#f_c' + i);
+  const champ = trouver('#f_z' + i), v = lireMontant(champ.value);
   const part = [lireChamp('f_q' + i), v, v !== '' && champ.dataset.auto !== undefined && lireMontant(champ.dataset.auto) === v];
-  if (calcul && calcul.dataset.calc) part.push(calcul.dataset.calc.split(' ').map(Number));
+  if (champ.dataset.calc) part.push(champ.dataset.calc.split(' ').map(Number));
   return part;
 });
 /* Les parts d'une récurrente passée à Placement (qui n'en a pas) : gardées, pour revenir à Dépense sans les retaper */
@@ -93,7 +97,7 @@ const lireFormulaire = () => ({
 });
 
 /* ----- « Juste pour… » : une rangée par part (3 au plus); un nom déjà pris n'est plus offert; « — » enlève la rangée.
-   Une part choisie a sa calculatrice (calculatrice.js); son bouton garde la liste des montants additionnés (data-calc) ----- */
+   La liste des montants additionnés par la calculatrice suit la part quand le formulaire se refait (data-calc) ----- */
 const partsFormulaire = e => {
   if (e.pj) return e.pj;
   const l = [[e.nzf || (+e.nz ? e.by : ''), e.nz], [e.nzf2, e.nz2], [e.nzf3, e.nz3]].filter(p => p[0] && +p[1]);
@@ -104,10 +108,9 @@ function champsParts(e) {
   const rangeePart = (p, i) => {
     const pris = parts.filter((x, j) => j !== i).map(x => x[0]);
     const plus = i === parts.length - 1 && p[0] && parts.length < 3 ? '<button type=button class="carre texte-principal" onclick="ajouterPart()" aria-label="Une autre part">+</button>' : '<span></span>';
-    const calcul = p[0] && p[0] !== '+' ? `<button type=button id=f_c${i} class="carre bouton-calcul" onclick="ouvrirCalculPart(${i})" aria-label="Calculatrice"${p[3] ? ` data-calc="${p[3].join(' ')}"` : ''}>${iconeCalcul()}</button>` : '<span></span>';
     // Mise toute seule, ou une seule part égale au montant (tout pour une personne) : elle suivra le montant
     const auto = p[2] || (parts.length === 1 && p[1] !== '' && auCent(+p[1]) === auCent(+e.amt));
-    return `<div class=part><select id=f_q${i} onchange="changerPart(this)">${options([['', '—'], ...noms.filter(n => !pris.includes(n)), ['+', '+ Ajouter un tiers']], p[0])}</select>${champMontant('f_z' + i, p[1], '', auto)}${calcul}${plus}</div>`;
+    return `<div class=part><select id=f_q${i} onchange="changerPart(this)">${options([['', '—'], ...noms.filter(n => !pris.includes(n)), ['+', '+ Ajouter un tiers']], p[0])}</select>${champMontant('f_z' + i, p[1], '', auto, p[3])}${plus}</div>`;
   };
   return `<label>Juste pour…${parts.map(rangeePart).join('')}${parts.some(p => p[0]) ? `<p class="texte-discret sous-texte" id=f_pc>${textePartCommune(e.amt, parts)}</p>` : ''}</label>`;
 }

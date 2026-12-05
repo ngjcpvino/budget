@@ -1,38 +1,48 @@
 /* =====================================================================
    LA CALCULATRICE (2026-12-05), une seule, ouverte de deux endroits :
-   - à côté d'une part « Juste pour » : une fenêtre par-dessus le formulaire (la liste des montants tapés, le pavé);
-     Utiliser met le total dans la part, comme tapé à la main; Annuler ou toucher à côté ne change rien;
+   - toucher une case de montant (le montant, un « Juste pour », un solde de départ) : une fenêtre par-dessus le formulaire, qui reste tel quel
+     dessous (la liste des montants tapés, le pavé); Utiliser inscrit le total comme s'il avait été tapé; Annuler ou toucher à côté ne change rien.
+     Le clavier de l'iPad ne paraît jamais pour un montant (la case est en lecture seule); à l'ordinateur, le clavier tape dans la calculatrice;
    - dans l'en-tête : toucher un montant de la page l'additionne au lieu d'ouvrir sa page; la bande du bas donne le total; ✕ ferme.
-   Rien ne s'écrit dans la feuille : c'est un calcul de l'appareil, oublié en fermant.
+   Rien ne s'écrit dans la feuille : c'est un calcul de l'appareil.
    ===================================================================== */
 
-/* L'icône vit dans l'en-tête (index.html); les parts du formulaire la reprennent */
-const iconeCalcul = () => trouver('#bouton-calcul svg').outerHTML;
-
-/* ----- La fenêtre d'une part « Juste pour » ----- */
-/* calc : { i (la part), o (le formulaire tel qu'il était), lignes : [{ s : 1 ou -1, t : le montant tel que tapé }] }; la dernière ligne est celle qu'on tape */
+/* ----- La fenêtre d'une case de montant ----- */
+/* calc : { champ (la case), lignes : [{ s : 1 ou -1, t : le montant tel que tapé, remplacer : le montant déjà inscrit, qu'un chiffre remplace }] };
+   la dernière ligne est celle qu'on tape */
 let calc = null;
 const valeurLigne = x => x.s * (+lireMontant(x.t) || 0);
 const totalCalc = () => auCent(calc.lignes.reduce((s, x) => s + valeurLigne(x), 0));
 const ligneTapee = n => ({ s: n < 0 ? -1 : 1, t: Math.abs(n).toFixed(2).replace('.', ',') });
+const TITRES_CALC = { f_amt: 'Montant', f_solde: 'Solde de départ' };
 
-/* La liste revient telle qu'on l'a laissée si la part a encore son total; sinon elle part du montant tapé à la main dans la part.
-   Un montant mis tout seul (ce qui reste de la dépense) n'est pas un calcul : la liste part vide */
-function ouvrirCalculPart(i) {
-  const o = lireEtat(), p = o.pj && o.pj[i];
-  if (!p || !p[0]) return;
-  const garde = p[3] && p[1] !== '' && auCent(p[3].reduce((s, n) => s + n, 0)) === auCent(p[1]) ? p[3] : p[1] !== '' && !p[2] ? [p[1]] : [];
-  const lignes = garde.map(ligneTapee);
-  lignes.push({ s: 1, t: '' });
-  calc = { i, o, lignes };
-  const contexte = [o.desc, o.amt !== '' ? argent(o.amt) : ''].filter(Boolean).map(securiser).join(' · ');
-  const touche = k => `<button class=carre onclick="toucherCalc('${k}')">${k}</button>`;
-  ouvrirFenetre(`<h2>Juste pour ${securiser(p[0])}</h2>${contexte ? `<p class="texte-discret contexte">${contexte}</p>` : ''}`
+/* La liste revient telle qu'on l'a laissée si la case a encore son total; sinon le montant inscrit est prêt à être remplacé.
+   Une part mise toute seule (ce qui reste de la dépense) n'est pas un calcul : la liste part vide */
+function ouvrirCalcul(champ) {
+  const v = lireMontant(champ.value), liste = champ.dataset.calc ? champ.dataset.calc.split(' ').map(Number) : null;
+  const part = /^f_z\d$/.test(champ.id), auto = champ.dataset.auto !== undefined && lireMontant(champ.dataset.auto) === v;
+  const lignes = liste && v !== '' && auCent(liste.reduce((s, n) => s + n, 0)) === auCent(v) ? [...liste.map(ligneTapee), { s: 1, t: '' }]
+    : v !== '' && !(part && auto) ? [{ ...ligneTapee(v), remplacer: true }] : [{ s: 1, t: '' }];
+  calc = { champ, lignes };
+  champ.blur();
+  const nom = part ? lc('f_q' + champ.id.slice(3)) : '', titre = part ? 'Juste pour ' + (nom && nom !== '+' ? nom : '…') : TITRES_CALC[champ.id] || 'Montant';
+  const h2 = trouver('#feuille h2'), nomFiche = trouver('#f_nm') && trouver('#f_nm').value.trim();
+  const contexte = [h2 && h2.textContent, lc('f_desc') || nomFiche, part && lc('f_amt')].filter(Boolean).map(securiser).join(' · ');
+  const touche = k => `<button class=carre onclick="toucherCalc('${k}')">${k}</button>`, f = trouver('#feuille-calcul');
+  f.innerHTML = `<h2>${securiser(titre)}</h2>${contexte ? `<p class="texte-discret contexte">${contexte}</p>` : ''}`
     + `<div class=calcul><div class=ruban id=c_ruban></div><div class=pave-calcul>${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0'].map(touche).join('')}`
     + `<button class="carre texte-discret" onclick="toucherCalc('&lt;')" aria-label="Effacer">⌫</button>`
     + `<button class="carre signe" onclick="toucherCalc('−')" aria-label="Moins">−</button><button class="carre signe" onclick="toucherCalc('+')" aria-label="Plus">+</button></div></div>`
-    + '<div class="boutons espace-haut"><button onclick="annulerCalc()">Annuler</button><button class=bouton-principal onclick="utiliserCalc()">Utiliser</button></div>');
+    + '<div class="boutons espace-haut"><button onclick="annulerCalc()">Annuler</button><button class=bouton-principal onclick="utiliserCalc()">Utiliser</button></div>';
+  f.hidden = false;
+  f.scrollTop = 0;
   montrerCalc();
+}
+function cacherCalc() {
+  calc = null;
+  const f = trouver('#feuille-calcul');
+  f.hidden = true;
+  f.innerHTML = '';
 }
 
 /* La liste : le signe (rien devant le 1er montant positif), chaque montant rangé au format d'ici, celui qu'on tape tel quel, puis le total */
@@ -44,10 +54,12 @@ function montrerCalc() {
 }
 
 /* + ou − : range le montant tapé et en commence un autre (sur une ligne vide : change son signe).
-   ⌫ : efface un chiffre; sur une ligne vide, ramène le montant d'avant pour le corriger. Au plus 2 chiffres après la virgule */
+   ⌫ : efface un chiffre; sur une ligne vide, ramène le montant d'avant pour le corriger. Au plus 2 chiffres après la virgule.
+   Le montant déjà inscrit : un chiffre ou la virgule le remplace, + ou − lui ajoute un montant, ⌫ le corrige */
 function toucherCalc(k) {
-  if (!calc || !trouver('#c_ruban')) return;
-  const l = calc.lignes, x = l[l.length - 1];
+  if (!calc) return;
+  const l = calc.lignes, x = l[l.length - 1], remplacer = x.remplacer;
+  delete x.remplacer;
   if (k === '+' || k === '−') {
     const s = k === '+' ? 1 : -1;
     if (x.t === '') x.s = s;
@@ -56,29 +68,29 @@ function toucherCalc(k) {
     if (x.t) x.t = x.t.slice(0, -1);
     else if (l.length > 1) l.pop();
     else x.s = 1;
-  } else if (k === ',') {
-    if (!x.t.includes(',')) x.t = (x.t || '0') + ',';
   } else {
+    if (remplacer) Object.assign(x, { s: 1, t: '' });
     const [entier, decimales] = x.t.split(',');
-    if (decimales !== undefined ? decimales.length >= 2 : entier.length >= 7) return;
-    x.t = x.t === '0' ? k : x.t + k;
+    if (k === ',') {
+      if (decimales === undefined) x.t = (x.t || '0') + ',';
+    } else if (decimales !== undefined ? decimales.length < 2 : entier.length < 7) x.t = x.t === '0' ? k : x.t + k;
   }
   montrerCalc();
 }
 
-/* Revenir au formulaire, tel qu'il était (Annuler, toucher à côté) ou avec le total dans la part (Utiliser) */
-function annulerCalc() {
-  if (!calc) return;
-  const o = calc.o;
-  calc = null;
-  rouvrir(o);
-}
+/* Revenir au formulaire, tel qu'il était (Annuler, toucher à côté) ou avec le total dans la case, comme tapé à la main (Utiliser) :
+   les parts qui suivent le montant, la part commune et la phrase d'un paiement se refont comme quand on tape */
+const annulerCalc = () => cacherCalc();
 function utiliserCalc() {
   if (!calc) return;
-  const { o, i } = calc, total = totalCalc(), garde = calc.lignes.filter(x => x.t !== '' && valeurLigne(x)).map(valeurLigne);
-  calc = null;
-  o.pj[i] = [o.pj[i][0], total || '', false, ...(garde.length ? [garde] : [])];
-  rouvrir(o);
+  const champ = calc.champ, total = totalCalc(), garde = calc.lignes.filter(x => x.t !== '' && valeurLigne(x)).map(valeurLigne);
+  cacherCalc();
+  champ.value = garde.length ? argent(total) : '';
+  delete champ.dataset.auto;
+  if (garde.length > 1) champ.dataset.calc = garde.join(' ');
+  else delete champ.dataset.calc;
+  formaterMontant(champ);
+  champ.dispatchEvent(new Event('input'));
 }
 
 /* Toucher à côté de la fenêtre : la calculatrice revient au formulaire; toute autre fenêtre se ferme, comme avant */
@@ -86,6 +98,22 @@ function toucherACote() {
   if (calc) return annulerCalc();
   fermerFenetre();
 }
+
+/* Toucher une case de montant ouvre la calculatrice (une case grisée, d'une écriture qui ne se modifie plus, ne répond pas) */
+trouver('#feuille').addEventListener('click', ev => {
+  const champ = ev.target.closest('input[inputmode=decimal]');
+  if (champ && !champ.disabled) ouvrirCalcul(champ);
+});
+/* À l'ordinateur : les chiffres, la virgule (ou le point), + et −, l'effacement; Entrée = Utiliser, Échap = Annuler */
+document.addEventListener('keydown', ev => {
+  if (!calc) return;
+  const k = { '.': ',', '-': '−', Backspace: '<' }[ev.key] || ev.key;
+  if (/^[0-9,+−<]$/.test(k)) toucherCalc(k);
+  else if (ev.key === 'Enter') utiliserCalc();
+  else if (ev.key === 'Escape') annulerCalc();
+  else return;
+  ev.preventDefault();
+});
 
 /* ----- La calculatrice de l'en-tête ----- */
 /* calcul : null (fermée) ou la liste des montants touchés [{ k (sa clé), nom, v }] */
