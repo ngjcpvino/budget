@@ -31,7 +31,7 @@ function listeTiers(t, lignes, report) {
   liste.sort((a, b) => b.e.d.localeCompare(a.e.d));
   const reports = [N, J].filter(p => Math.abs(report[p]) > 0.004)
     .map(p => `<div class=rangee-tiers><span class="quand texte-discret">${y}</span><span class=quoi>Reporté de ${y}<small>à ${securiser(p)}</small></span><b class=${p === N ? 'texte-n' : 'texte-jc'}>${argent(report[p])}</b></div>`);
-  const rangeeTiers = x => `<div class=rangee-tiers onclick="editerEntree('${x.e.id}')"><span class="quand texte-discret">${dateCourte(x.e.d)}</span>`
+  const rangeeTiers = x => `<div class=rangee-tiers data-id="${securiser(x.e.id)}" onclick="editerEntree('${x.e.id}')"><span class="quand texte-discret">${dateCourte(x.e.d)}</span>`
     + `<span class=quoi>${securiser(x.e.desc || (x.e.type === 'r' || x.e.type === 't' ? LIBELLES_TYPE.r : x.e.cat))}<small>${securiser(x.qui)}</small></span>`
     + `<b class="${x.v < 0 ? '' : x.e.by === N ? 'texte-n' : 'texte-jc'}">${x.v < 0 ? '− ' + argent(-x.v) : argent(x.v)}</b></div>`;
   return `<div class=liste-tiers onclick="event.stopPropagation()">${liste.map(rangeeTiers).join('')}${reports.join('')}${liste.length || reports.length ? '' : `<div class=vide>Aucune transaction en ${anneeCourante}.</div>`}</div>`;

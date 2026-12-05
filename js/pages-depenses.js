@@ -16,11 +16,11 @@ const CHOIX_TRI = [['d', 'Par date'], ['a', 'Par montant']];
 const caseDate = d => `<div class=case-date>${d ? `<b>${+d.slice(8)}</b><small>${MOIS_ABREGES[+d.slice(5, 7) - 1]}</small>` : '<b>?</b>'}</div>`;
 
 /* Une rangée de liste (Dépenses, un placement, un compte, le GL) : la date, l'icône, la description, le numéro d'écriture au début
-   de la petite ligne grise (l'utilisateur, 2026-11-09), le montant; toucher = son formulaire. notes (le GL) : titre (une annulation), apres (« annulée par… ») */
+   de la petite ligne grise (l'utilisateur, 2026-11-09), le montant; toucher = son formulaire (data-id : la calculatrice de l'en-tête la reconnaît). notes (le GL) : titre (une annulation), apres (« annulée par… ») */
 function rangee(ligne, montant, notes = {}) {
   const [N, J] = donnees.p;
   const couleur = ligne.by === N ? 'texte-n' : ligne.by === J ? 'texte-jc' : '';
-  return `<div class=ligne-depense onclick="${notes.clic || `editerEntree('${ligne.id}')`}">${caseDate(ligne.d)}<span class=icone>${ICONES_TYPE[ligne.type] || iconeCategorie(ligne.cat)}</span>`
+  return `<div class=ligne-depense data-id="${securiser(ligne.id)}" onclick="${notes.clic || `editerEntree('${ligne.id}')`}">${caseDate(ligne.d)}<span class=icone>${ICONES_TYPE[ligne.type] || iconeCategorie(ligne.cat)}</span>`
     + `<div><b>${securiser(notes.titre || ligne.desc || ligne.cat || LIBELLES_TYPE[ligne.type] || '')}</b><small>${ligne.no ? 'n° ' + ligne.no + ' · ' : ''}${detailsLigne(ligne)}${notes.apres || ''}</small></div>`
     + `<b class="${couleur}">${argent(montant)}</b></div>`;
 }

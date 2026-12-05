@@ -26,16 +26,18 @@
   <div class="entete-ligne">
     <h1 id="titre"></h1>
     <select id="annees" onchange="changerAnnee(this.value)"></select>
+    <button id="bouton-calcul" class="carre bouton-calcul" onclick="basculerCalcul()" aria-label="Calculatrice"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19"/><rect x="8" y="5.5" width="8" height="3.5"/><rect class="plein" x="8.1" y="12.1" width="1.8" height="1.8"/><rect class="plein" x="11.1" y="12.1" width="1.8" height="1.8"/><rect class="plein" x="14.1" y="12.1" width="1.8" height="1.8"/><rect class="plein" x="8.1" y="16.1" width="1.8" height="1.8"/><rect class="plein" x="11.1" y="16.1" width="1.8" height="1.8"/><rect class="plein" x="14.1" y="16.1" width="1.8" height="1.8"/></svg></button>
     <button class="bouton-ajouter carre bouton-principal" onclick="nouvelleEntree()" aria-label="Nouvelle entrée"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <small id="attente" class="attente texte-principal">Hors ligne : sera envoyé plus tard.</small>
 </header>
 <div id="bande" class="bande"></div>
 <main id="contenu"></main>
+<div id="calcul" class="bande-calcul"></div>
 <div id="message" onclick="fermerMessage()"></div>
 <nav id="navigation"></nav>
 <input type="file" id="fr" accept=".csv,text/csv" hidden onchange="lireReleve(this)">
-<div id="modale" onclick="if(event.target==this)fermerFenetre()"><div id="feuille"></div></div>
+<div id="modale" onclick="if(event.target==this)toucherACote()"><div id="feuille"></div></div>
 <script src="js/socle.js"></script>
 <script src="js/etat.js"></script>
 <script src="js/modele.js"></script>
@@ -47,6 +49,7 @@
 <script src="js/pages-comptes.js"></script>
 <script src="js/pages-tiers-plus.js"></script>
 <script src="js/formulaires.js"></script>
+<script src="js/calculatrice.js"></script>
 <script src="js/modifier.js"></script>
 <script src="js/recurrentes.js"></script>
 <script src="js/releve.js"></script>

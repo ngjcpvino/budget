@@ -45,6 +45,9 @@
   --largeur-page:720px;
   --hauteur-champ:44px;
   --espace:12px;
+  /* Une touche des pavés (le code d'entrée, la calculatrice) et la hauteur de la barre du bas */
+  --touche-pave:76px;
+  --hauteur-navigation:62px;
   /* Un contour appuyé (les points du code, le message au centre) et l'ombre du message, qui le détache de la page */
   --contour-fort:2px;
   --ombre:0 6px 24px rgba(46,29,18,.18);
@@ -76,6 +79,11 @@ header,main,#navigation,#feuille{max-width:var(--largeur-page);margin-inline:aut
 header{position:sticky;top:0;z-index:5;background:var(--couleur-fond);border-bottom:1px solid var(--couleur-ligne);padding:calc(var(--haut-ecran) + 10px) 16px 10px}
 /* Le menu des années prend la largeur de sa plus longue option : on le borne pour garder le titre sur une ligne */
 header select{width:auto;max-width:45%;background-color:var(--couleur-fond)}
+/* Sur iPhone, le titre rapetisse et le menu des années cède sa largeur : l'en-tête tient sur une ligne (titre, années, calculatrice, +) */
+@media (max-width:500px){
+  h1{font-size:var(--taille-gros)}
+  header select{min-width:0}
+}
 .entete-ligne{display:flex;align-items:center;gap:8px}
 /* Ce qui attend la feuille : une petite bande sous l'en-tête, tant que ce n'est pas envoyé (small orange : .texte-principal) */
 .attente{display:none;margin:10px -16px -10px;padding:6px 16px;background:var(--couleur-champ);text-align:center;border-top:1px solid var(--couleur-ligne)}
@@ -129,8 +137,8 @@ button.bouton-principal,.choix .actif,.choix-icones .actif{background:var(--coul
 .cartes+.texte-discret{margin:6px 0 var(--espace)}
 /* La part d'un tiers sur la MC : une carte blanche au contour orange */
 .tiers-mc{border-color:var(--couleur-principale)}
-/* Les parts « Juste pour » : la personne, le montant, puis le + (un carré) sur la dernière rangée */
-.part{display:grid;grid-template-columns:1fr 1fr var(--hauteur-champ);gap:10px;margin-top:4px}
+/* Les parts « Juste pour » : la personne, le montant, la calculatrice, puis le + (un carré) sur la dernière rangée */
+.part{display:grid;grid-template-columns:1fr 1fr var(--hauteur-champ) var(--hauteur-champ);gap:10px;margin-top:4px}
 .part select,.part input{margin-top:0}
 
 /* =====================================================================
@@ -239,7 +247,7 @@ b.negatif{color:var(--couleur-danger)}
    5. NAVIGATION, BOUTON + DE L'EN-TÊTE, FENÊTRE, MESSAGE
    ===================================================================== */
 #navigation{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--couleur-fond);border-top:1px solid var(--couleur-ligne);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-#navigation button{flex:1;height:62px;background:none;border:0;color:var(--couleur-texte-discret);gap:3px}
+#navigation button{flex:1;height:var(--hauteur-navigation);background:none;border:0;color:var(--couleur-texte-discret);gap:3px}
 #navigation .actif{color:var(--couleur-principale)}
 #navigation svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
 
@@ -265,8 +273,10 @@ b.negatif{color:var(--couleur-danger)}
 .points{display:flex;gap:14px}
 .points i{width:18px;height:18px;border:var(--contour-fort) solid var(--couleur-principale)}
 .points i.plein{background:var(--couleur-principale)}
-.pave{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
-.pave .carre{width:76px;height:76px;font-weight:600}
+.pave{display:grid;grid-template-columns:repeat(3,var(--touche-pave));gap:10px}
+.pave .carre,.pave-calcul .carre{width:var(--touche-pave);height:var(--touche-pave);font-weight:600}
+/* Toucher vite deux fois la même touche tape deux chiffres (sans le zoom de l'iPad) */
+.pave,.pave-calcul{touch-action:manipulation}
 
 /* Le message : au centre, par-dessus tout (l'écran du code aussi), son symbole au-dessus : ⚠️ une erreur, ✅ une bonne nouvelle.
    Il part tout seul ou quand on le touche */
@@ -274,3 +284,42 @@ b.negatif{color:var(--couleur-danger)}
 #message.ouvert{display:flex}
 #message::before{content:'⚠️';font-size:var(--taille-titre);line-height:1}
 #message.bon::before{content:'✅'}
+
+/* =====================================================================
+   6. LA CALCULATRICE
+   ===================================================================== */
+/* Son bouton (dans l'en-tête et à côté d'une part « Juste pour ») : l'icône orange; orange plein quand elle est ouverte */
+.bouton-calcul{color:var(--couleur-principale)}
+.bouton-calcul.bouton-principal{color:var(--couleur-sur-couleur)}
+.bouton-calcul svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none}
+.bouton-calcul .plein{fill:currentColor;stroke:none}
+
+/* La fenêtre d'une part « Juste pour » : la liste des montants tapés à gauche, le pavé à droite (l'une sous l'autre sur iPhone) */
+.contexte{margin:-8px 0 var(--espace)}
+.calcul{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
+.ruban{border:1px solid var(--couleur-ligne);background:var(--couleur-champ);padding:8px 16px}
+.ruban p{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:6px 0;font-size:var(--taille-gros);font-weight:600}
+.ruban .signe{color:var(--couleur-principale);font-weight:800}
+/* Le montant qu'on tape */
+.ruban .en-cours{border:var(--contour-fort) solid var(--couleur-principale);background:var(--couleur-fond);padding:4px 8px;margin:2px -10px}
+.ruban .total{border-top:var(--contour-fort) solid var(--couleur-texte);margin-top:8px;padding-top:10px;font-weight:800;color:var(--couleur-principale)}
+.ruban .total span:first-child{font-size:var(--taille-texte);color:var(--couleur-texte)}
+/* Le pavé : 3 colonnes de chiffres, puis − et + hauts de deux touches */
+.pave-calcul{display:grid;grid-template-columns:repeat(4,var(--touche-pave));grid-template-rows:repeat(4,var(--touche-pave));gap:10px}
+.pave-calcul .signe{grid-column:4;grid-row:1/3;height:auto;color:var(--couleur-principale);font-weight:800;font-size:var(--taille-titre)}
+.pave-calcul .signe+.signe{grid-row:3/5}
+@media (max-width:500px){
+  .calcul{grid-template-columns:1fr}
+  .pave-calcul{justify-self:center}
+}
+
+/* La calculatrice de l'en-tête : un montant touché s'allume (une carte, un contour détaché; une rangée, un contour fin);
+   la bande du total, au-dessus de la barre du bas */
+.dans-calcul{outline:calc(var(--contour-fort) * 2) solid var(--couleur-principale);outline-offset:calc(var(--contour-fort) * 2)}
+p.dans-calcul,.ligne-depense.dans-calcul,.rangee-tiers.dans-calcul,.gros-chiffre.dans-calcul,.annees>.dans-calcul{outline-width:var(--contour-fort);outline-offset:var(--contour-fort)}
+.bande-calcul{display:none;position:fixed;left:0;right:0;bottom:calc(var(--hauteur-navigation) + env(safe-area-inset-bottom) + var(--espace));z-index:6;max-width:var(--largeur-page);margin-inline:auto;align-items:center;gap:8px;background:var(--couleur-fond);border:var(--contour-fort) solid var(--couleur-principale);padding:10px 12px}
+.bande-calcul.ouvert{display:flex}
+.bande-calcul>div{flex:1;min-width:0}
+.bande-calcul b{display:block;font-size:var(--taille-gros);color:var(--couleur-principale)}
+/* Ce que la bande cache au bas de la page reste atteignable */
+.en-calcul main{padding-bottom:calc(var(--hauteur-champ) * 2)}
