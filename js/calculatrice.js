@@ -8,20 +8,31 @@
    ===================================================================== */
 
 /* ----- La fenêtre d'une case de montant ----- */
-/* calc : { champ (la case), lignes : [{ s : 1 ou -1, t : le montant tel que tapé, remplacer : le montant déjà inscrit, qu'un chiffre remplace }] };
-   la dernière ligne est celle qu'on tape */
+/* calc : { champ (la case), lignes : [{ s : 1 ou -1, t : le montant tel que tapé, remplacer : le montant déjà inscrit, qu'un chiffre remplace }
+   ou { taxe : le montant des taxes }] }; la dernière ligne est celle qu'on tape */
 let calc = null;
-const valeurLigne = x => x.s * (+lireMontant(x.t) || 0);
+const valeurLigne = x => x.taxe !== undefined ? x.taxe : x.s * (+lireMontant(x.t) || 0);
 const totalCalc = () => auCent(calc.lignes.reduce((s, x) => s + valeurLigne(x), 0));
 const ligneTapee = n => ({ s: n < 0 ? -1 : 1, t: Math.abs(n).toFixed(2).replace('.', ',') });
+/* La liste gardée dans la case (data-calc) : les montants, et les taxes marquées d'un « t » (« 89 t13.33 4.99 ») */
+const ligneGardee = m => m[0] === 't' ? { taxe: +m.slice(1) } : ligneTapee(+m);
+const valeurGardee = m => m[0] === 't' ? +m.slice(1) : +m;
+
+/* Les taxes du Québec (2026-12-06) : la TPS (5 %) et la TVQ (9,975 %), en cent-millièmes; chacune arrondie au cent comme sur une facture.
+   Le calcul se fait en cents entiers : pas de poussière de virgule qui ferait tomber un demi-cent du mauvais côté */
+const TAUX_TAXES = [5000, 9975];
+const taxesDe = montant => {
+  const cents = Math.round(Math.abs(montant) * 100);
+  return Math.sign(montant) * TAUX_TAXES.reduce((s, taux) => s + Math.round(cents * taux / 100000), 0) / 100;
+};
 const TITRES_CALC = { f_amt: 'Montant', f_solde: 'Solde de départ' };
 
 /* La liste revient telle qu'on l'a laissée si la case a encore son total; sinon le montant inscrit est prêt à être remplacé.
    Une part mise toute seule (ce qui reste de la dépense) n'est pas un calcul : la liste part vide */
 function ouvrirCalcul(champ) {
-  const v = lireMontant(champ.value), liste = champ.dataset.calc ? champ.dataset.calc.split(' ').map(Number) : null;
+  const v = lireMontant(champ.value), liste = champ.dataset.calc ? champ.dataset.calc.split(' ') : null;
   const part = /^f_z\d$/.test(champ.id), auto = champ.dataset.auto !== undefined && lireMontant(champ.dataset.auto) === v;
-  const lignes = liste && v !== '' && auCent(liste.reduce((s, n) => s + n, 0)) === auCent(v) ? [...liste.map(ligneTapee), { s: 1, t: '' }]
+  const lignes = liste && v !== '' && auCent(liste.reduce((s, m) => s + valeurGardee(m), 0)) === auCent(v) ? [...liste.map(ligneGardee), { s: 1, t: '' }]
     : v !== '' && !(part && auto) ? [{ ...ligneTapee(v), remplacer: true }] : [{ s: 1, t: '' }];
   calc = { champ, lignes };
   champ.blur();
@@ -32,7 +43,8 @@ function ouvrirCalcul(champ) {
   f.innerHTML = `<h2>${securiser(titre)}</h2>${contexte ? `<p class="texte-discret contexte">${contexte}</p>` : ''}`
     + `<div class=calcul><div class=ruban id=c_ruban></div><div class=pave-calcul>${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0'].map(touche).join('')}`
     + `<button class="carre texte-discret" onclick="toucherCalc('&lt;')" aria-label="Effacer">⌫</button>`
-    + `<button class="carre signe" onclick="toucherCalc('−')" aria-label="Moins">−</button><button class="carre signe" onclick="toucherCalc('+')" aria-label="Plus">+</button></div></div>`
+    + `<button class="carre signe" onclick="toucherCalc('−')" aria-label="Moins">−</button><button class="carre signe" onclick="toucherCalc('+')" aria-label="Plus">+</button>`
+    + `<button class="carre touche-taxes" onclick="toucherCalc('t')">Taxes</button></div></div>`
     + '<div class="boutons espace-haut"><button onclick="annulerCalc()">Annuler</button><button class=bouton-principal onclick="utiliserCalc()">Utiliser</button></div>';
   f.hidden = false;
   f.scrollTop = 0;
@@ -45,17 +57,20 @@ function cacherCalc() {
   f.innerHTML = '';
 }
 
-/* La liste : le signe (rien devant le 1er montant positif), chaque montant rangé au format d'ici, celui qu'on tape tel quel, puis le total */
+/* La liste : le signe (rien devant le 1er montant positif), chaque montant rangé au format d'ici, celui qu'on tape tel quel, puis le total.
+   Une ligne de taxes porte son nom après le signe */
 function montrerCalc() {
   const l = calc.lignes, dernier = l.length - 1;
-  trouver('#c_ruban').innerHTML = l.map((x, i) => `<p${i === dernier ? ' class=en-cours' : ''}><span class=signe>${x.s < 0 ? '−' : i ? '+' : ''}</span>`
+  trouver('#c_ruban').innerHTML = l.map((x, i) => `<p${i === dernier ? ' class=en-cours' : ''}><span><span class=signe>${valeurLigne(x) < 0 || x.s < 0 ? '−' : i ? '+' : ''}</span>`
+    + `${x.taxe !== undefined ? ' <small class=nom-taxes>Taxes</small>' : ''}</span>`
     + `<span>${i === dernier ? (x.t ? securiser(x.t) + '&nbsp;$' : '&nbsp;') : argent(Math.abs(valeurLigne(x)))}</span></p>`).join('')
     + `<p class=total><span>Total</span><span>${argent(totalCalc())}</span></p>`;
 }
 
 /* + ou − : range le montant tapé et en commence un autre (sur une ligne vide : change son signe).
-   ⌫ : efface un chiffre; sur une ligne vide, ramène le montant d'avant pour le corriger. Au plus 2 chiffres après la virgule.
-   Le montant déjà inscrit : un chiffre ou la virgule le remplace, + ou − lui ajoute un montant, ⌫ le corrige */
+   ⌫ : efface un chiffre; sur une ligne vide, ramène le montant d'avant pour le corriger (ou enlève la ligne des taxes). Au plus 2 chiffres après la virgule.
+   Taxes : ajoute les taxes de ce qui est au-dessus, depuis la dernière ligne de taxes (le montant qu'on tape compris); rien à taxer : rien ne change.
+   Le montant déjà inscrit : un chiffre ou la virgule le remplace, + ou − lui ajoute un montant, Taxes le taxe, ⌫ le corrige */
 function toucherCalc(k) {
   if (!calc) return;
   const l = calc.lignes, x = l[l.length - 1], remplacer = x.remplacer;
@@ -64,8 +79,14 @@ function toucherCalc(k) {
     const s = k === '+' ? 1 : -1;
     if (x.t === '') x.s = s;
     else l.push({ s, t: '' });
+  } else if (k === 't') {
+    const debut = l.map(y => y.taxe !== undefined).lastIndexOf(true) + 1, taxes = taxesDe(auCent(l.slice(debut).reduce((s, y) => s + valeurLigne(y), 0)));
+    if (!taxes) return montrerCalc();
+    if (x.t === '') l.pop();
+    l.push({ taxe: taxes }, { s: 1, t: '' });
   } else if (k === '<') {
     if (x.t) x.t = x.t.slice(0, -1);
+    else if (l.length > 1 && l[l.length - 2].taxe !== undefined) { l.splice(l.length - 2, 1); x.s = 1; }
     else if (l.length > 1) l.pop();
     else x.s = 1;
   } else {
@@ -83,7 +104,7 @@ function toucherCalc(k) {
 const annulerCalc = () => cacherCalc();
 function utiliserCalc() {
   if (!calc) return;
-  const champ = calc.champ, total = totalCalc(), garde = calc.lignes.filter(x => x.t !== '' && valeurLigne(x)).map(valeurLigne);
+  const champ = calc.champ, total = totalCalc(), garde = calc.lignes.filter(x => x.t !== '' && valeurLigne(x)).map(x => (x.taxe !== undefined ? 't' : '') + valeurLigne(x));
   cacherCalc();
   champ.value = garde.length ? argent(total) : '';
   delete champ.dataset.auto;
@@ -104,11 +125,11 @@ trouver('#feuille').addEventListener('click', ev => {
   const champ = ev.target.closest('input[inputmode=decimal]');
   if (champ && !champ.disabled) ouvrirCalcul(champ);
 });
-/* À l'ordinateur : les chiffres, la virgule (ou le point), + et −, l'effacement; Entrée = Utiliser, Échap = Annuler */
+/* À l'ordinateur : les chiffres, la virgule (ou le point), + et −, T pour les taxes, l'effacement; Entrée = Utiliser, Échap = Annuler */
 document.addEventListener('keydown', ev => {
   if (!calc) return;
-  const k = { '.': ',', '-': '−', Backspace: '<' }[ev.key] || ev.key;
-  if (/^[0-9,+−<]$/.test(k)) toucherCalc(k);
+  const k = { '.': ',', '-': '−', Backspace: '<', T: 't' }[ev.key] || ev.key;
+  if (/^[0-9,+−<t]$/.test(k)) toucherCalc(k);
   else if (ev.key === 'Enter') utiliserCalc();
   else if (ev.key === 'Escape') annulerCalc();
   else return;

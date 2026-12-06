@@ -4,9 +4,15 @@
    ===================================================================== */
 
 /* Fermer vide la fenêtre : un 2e toucher sur Enregistrer ne trouve plus de formulaire, donc ne double jamais une ligne
-   (et on quitte la ligne du relevé; la calculatrice se ferme avec elle) */
+   (et on quitte la ligne du relevé; la calculatrice se ferme avec elle).
+   Un formulaire qui se refait (changer de payeur, de fréquence…) : une case de montant qui a encore le même montant garde la liste de sa calculatrice */
 function ouvrirFenetre(html) {
+  const listes = trouver('#modale').classList.contains('actif') ? [...document.querySelectorAll('#feuille input[data-calc]')].map(c => [c.id, c.value, c.dataset.calc]) : [];
   trouver('#feuille').innerHTML = html;
+  listes.forEach(([id, v, liste]) => {
+    const champ = trouver('#feuille #' + id);
+    if (champ && champ.value === v && !champ.dataset.calc) champ.dataset.calc = liste;
+  });
   trouver('#modale').classList.add('actif');
 }
 function fermerFenetre() {
@@ -85,7 +91,7 @@ function completerParts(montant) {
 const lireParts = () => [0, 1, 2].filter(i => trouver('#f_q' + i)).map(i => {
   const champ = trouver('#f_z' + i), v = lireMontant(champ.value);
   const part = [lireChamp('f_q' + i), v, v !== '' && champ.dataset.auto !== undefined && lireMontant(champ.dataset.auto) === v];
-  if (champ.dataset.calc) part.push(champ.dataset.calc.split(' ').map(Number));
+  if (champ.dataset.calc) part.push(champ.dataset.calc.split(' '));
   return part;
 });
 /* Les parts d'une récurrente passée à Placement (qui n'en a pas) : gardées, pour revenir à Dépense sans les retaper */

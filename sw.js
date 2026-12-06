@@ -8,11 +8,11 @@
    Ne touche jamais à la feuille (les appels POST vers Apps Script).
    ===================================================================== */
 
-const VERSION = 'd7e2f8b057ab';
+const VERSION = '52a1cba407c7';
 const EMPREINTES = {
   './': '5ec3382e180c93dd',
   'index.html': '5ec3382e180c93dd',
-  'styles.css': 'cb07e45d6ec32c6a',
+  'styles.css': '78deb59816c61bcb',
   'manifest.webmanifest': 'e55f769e98754cb5',
   'icone-trait-152.png': 'c144399751ee225e',
   'icone-trait-167.png': 'a3c8961aee4e56d5',
@@ -28,8 +28,8 @@ const EMPREINTES = {
   'js/pages-placements.js': '795b89223fbf83c1',
   'js/pages-comptes.js': 'c05484464e378c29',
   'js/pages-tiers-plus.js': 'ab6781afc8847308',
-  'js/formulaires.js': '9b79570a93af1ba1',
-  'js/calculatrice.js': '1ec575d3e86ab951',
+  'js/formulaires.js': '7912c70f082c3998',
+  'js/calculatrice.js': 'd0a897931389d980',
   'js/modifier.js': 'ef20ff870424f0fb',
   'js/recurrentes.js': '62c97cd9219a2eba',
   'js/releve.js': '33494e475af8af99',
